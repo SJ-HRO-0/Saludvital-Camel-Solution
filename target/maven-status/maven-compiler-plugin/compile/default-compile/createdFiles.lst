@@ -1,0 +1,3 @@
+com\saludvital\integration\MainApp.class
+com\saludvital\integration\processors\CsvValidationProcessor.class
+com\saludvital\integration\routes\PreRegistroRoute.class

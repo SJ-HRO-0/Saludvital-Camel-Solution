@@ -1,0 +1,229 @@
+# Entregable 4: Documento OpenAPI/Swagger de la API futura.
+openapi: 3.0.3
+info:
+  title: SaludVital Admissions API
+  description: API futura para consultar y gestionar pre-registros de pacientes entre Admisiones y Facturación.
+  version: 1.0.0
+servers:
+  - url: https://api.saludvital.local/api/v1
+    description: Servidor de referencia para ambiente futuro
+paths:
+  /pre-registrations:
+    get:
+      summary: Consultar pre-registros por fecha de atención
+      parameters:
+        - name: appointmentDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: "2026-05-10"
+      responses:
+        "200":
+          description: Lista de pre-registros encontrados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreRegistrationListResponse"
+        "400":
+          description: Parámetro appointmentDate inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      summary: Crear un nuevo pre-registro de paciente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreRegistrationRequest"
+      responses:
+        "201":
+          description: Pre-registro creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatePreRegistrationResponse"
+        "400":
+          description: Datos inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: El pre-registro ya existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /pre-registrations/{patientId}:
+    get:
+      summary: Consultar un pre-registro por identificador de paciente
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "1001"
+      responses:
+        "200":
+          description: Pre-registro encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreRegistration"
+        "404":
+          description: Pre-registro no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /pre-registrations/{patientId}/status:
+    patch:
+      summary: Actualizar estado de procesamiento del pre-registro
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "1001"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStatusRequest"
+      responses:
+        "200":
+          description: Estado actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateStatusResponse"
+        "400":
+          description: Estado inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Pre-registro no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    PreRegistration:
+      type: object
+      required:
+        - patientId
+        - fullName
+        - appointmentDate
+        - insuranceCode
+        - status
+      properties:
+        patientId:
+          type: string
+          example: "1001"
+        fullName:
+          type: string
+          example: "Ana Perez"
+        appointmentDate:
+          type: string
+          format: date
+          example: "2026-05-10"
+        insuranceCode:
+          type: string
+          enum: [IESS, PRIVADO, NINGUNO]
+          example: IESS
+        status:
+          type: string
+          enum: [PENDING_BILLING, PROCESSED_BILLING, REJECTED]
+          example: PENDING_BILLING
+    PreRegistrationRequest:
+      type: object
+      required:
+        - patientId
+        - fullName
+        - appointmentDate
+        - insuranceCode
+      properties:
+        patientId:
+          type: string
+          example: "1004"
+        fullName:
+          type: string
+          example: "Pedro Vera"
+        appointmentDate:
+          type: string
+          format: date
+          example: "2026-05-12"
+        insuranceCode:
+          type: string
+          enum: [IESS, PRIVADO, NINGUNO]
+          example: PRIVADO
+    PreRegistrationListResponse:
+      type: object
+      properties:
+        appointmentDate:
+          type: string
+          format: date
+          example: "2026-05-10"
+        total:
+          type: integer
+          example: 2
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreRegistration"
+    CreatePreRegistrationResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Pre-registro creado correctamente
+        patientId:
+          type: string
+          example: "1004"
+        status:
+          type: string
+          example: PENDING_BILLING
+    UpdateStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [PENDING_BILLING, PROCESSED_BILLING, REJECTED]
+          example: PROCESSED_BILLING
+    UpdateStatusResponse:
+      type: object
+      properties:
+        patientId:
+          type: string
+          example: "1001"
+        status:
+          type: string
+          example: PROCESSED_BILLING
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          example: INVALID_REQUEST
+        message:
+          type: string
+          example: Los datos enviados no cumplen el contrato de la API.
